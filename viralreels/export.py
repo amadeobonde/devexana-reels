@@ -38,12 +38,12 @@ def export_formats(source_path: str, output_dir: str, job_id: str) -> dict[str, 
                 # Wider than target — crop sides
                 resized = clip.resized(height=h).cropped(x_center=clip.resized(height=h).w / 2, width=w)
             else:
-                # Taller than target — pad sides with black bars
-                resized = clip.resized(width=w)
+                # Taller than target — fit to height, pad sides with black bars
+                fitted = clip.resized(height=h)
                 bg = ColorClip((w, h), color=(0, 0, 0), duration=clip.duration)
-                y_off = (h - resized.h) // 2
-                resized = resized.with_position(("center", y_off))
-                resized = CompositeVideoClip([bg, resized], size=(w, h)).with_audio(clip.audio)
+                x_off = (w - fitted.w) // 2
+                fitted = fitted.with_position((x_off, 0))
+                resized = CompositeVideoClip([bg, fitted], size=(w, h)).with_audio(clip.audio)
 
             resized.write_videofile(dest, codec="libx264", audio_codec="aac", preset="medium", logger=None)
             resized.close()

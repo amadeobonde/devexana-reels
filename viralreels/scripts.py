@@ -3,7 +3,6 @@ import json
 import logging
 import re
 from typing import Optional
-import anthropic
 
 from viralreels.models import Script, Caption
 
@@ -37,6 +36,8 @@ Return JSON:
   "captions": []
 }}
 
+IMPORTANT: captions must always be an empty array []. Do not add any strings to it.
+
 Rules:
 - hook must be < 8 words, punchy, stops the scroll
 - body_segments: 2-4 short segments, each under 15 words
@@ -46,46 +47,74 @@ Rules:
 """
 
 
-def generate_script(api_key: str, topic: str, style: str = "self-aware dev humor") -> Optional[Script]:
-    client = anthropic.Anthropic(api_key=api_key)
-    style_guide = STYLE_PROMPTS.get(style, STYLE_PROMPTS["self-aware dev humor"])
+def _parse_script(raw: str, topic: str, style: str) -> Optional[Script]:
+    if "```" in raw:
+        match = re.search(r"```(?:json)?\s*([\s\S]*?)```", raw)
+        if match:
+            raw = match.group(1).strip()
+    # Strip trailing commas before ] or } (common Gemini issue)
+    raw = re.sub(r",\s*([}\]])", r"\1", raw)
+    data = json.loads(raw)
+    # Captions are generated from TTS timestamps — ignore whatever the LLM returned
+    return Script(
+        hook=data["hook"],
+        body_segments=data.get("body_segments", []),
+        punchline=data["punchline"],
+        captions=[],
+        style=data.get("style", style),
+        topic=data.get("topic", topic),
+        clip_search=data.get("clip_search", topic),
+        cta=data.get("cta"),
+    )
 
+
+def _generate_with_claude(api_key: str, prompt: str, topic: str, style: str) -> Optional[Script]:
+    import anthropic
+    client = anthropic.Anthropic(api_key=api_key)
+    msg = client.messages.create(
+        model="claude-opus-4-5",
+        max_tokens=1024,
+        system=SCRIPT_SYSTEM,
+        messages=[{"role": "user", "content": prompt}],
+    )
+    return _parse_script(msg.content[0].text.strip(), topic, style)
+
+
+def _generate_with_gemini(api_key: str, prompt: str, topic: str, style: str) -> Optional[Script]:
+    import httpx
+    full_prompt = SCRIPT_SYSTEM + "\n\n" + prompt
+    r = httpx.post(
+        f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}",
+        json={"contents": [{"parts": [{"text": full_prompt}]}]},
+        timeout=30,
+    )
+    r.raise_for_status()
+    raw = r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+    return _parse_script(raw, topic, style)
+
+
+def generate_script(
+    anthropic_key: str, topic: str, style: str = "self-aware dev humor", gemini_key: str = ""
+) -> Optional[Script]:
+    style_guide = STYLE_PROMPTS.get(style, STYLE_PROMPTS["self-aware dev humor"])
     prompt = SCRIPT_PROMPT.format(topic=topic, style=style, style_guide=style_guide)
 
-    try:
-        msg = client.messages.create(
-            model="claude-opus-4-5",
-            max_tokens=1024,
-            system=SCRIPT_SYSTEM,
-            messages=[{"role": "user", "content": prompt}],
-        )
-        raw = msg.content[0].text.strip()
+    if anthropic_key:
+        try:
+            return _generate_with_claude(anthropic_key, prompt, topic, style)
+        except Exception as e:
+            logger.warning("Claude script failed, trying Gemini: %s", e)
 
-        # Extract JSON if wrapped in markdown
-        if "```" in raw:
-            match = re.search(r"```(?:json)?\s*([\s\S]*?)```", raw)
-            if match:
-                raw = match.group(1).strip()
+    if gemini_key:
+        try:
+            return _generate_with_gemini(gemini_key, prompt, topic, style)
+        except Exception as e:
+            logger.error("Gemini script failed: %s", e)
 
-        data = json.loads(raw)
-        script = Script(
-            hook=data["hook"],
-            body_segments=data.get("body_segments", []),
-            punchline=data["punchline"],
-            captions=data.get("captions", []),
-            style=data.get("style", style),
-            topic=data.get("topic", topic),
-            clip_search=data.get("clip_search", topic),
-            cta=data.get("cta"),
-        )
-        return script
-    except Exception as e:
-        logger.error("Script generation failed: %s", e)
-        return None
+    return None
 
 
 def script_to_voiceover_text(script: Script) -> str:
-    """Flatten script into a single narration string for TTS."""
     parts = [script.hook] + script.body_segments + [script.punchline]
     if script.cta:
         parts.append(script.cta)

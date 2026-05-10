@@ -59,13 +59,13 @@ def _pipeline(topic: str, style: str, cfg, yaml_cfg: dict, output_dir: Path, sen
     for attempt in range(1, max_attempts + 1):
         attempt_style = style if attempt == 1 else random.choice(yaml_cfg.get("style", {}).get("options", [style]))
         console.print(f"  [dim]Script attempt {attempt}/{max_attempts} (style: {attempt_style})[/dim]")
-        script = generate_script(cfg.anthropic_api_key, topic, attempt_style)
+        script = generate_script(cfg.anthropic_api_key, topic, attempt_style, gemini_key=cfg.gemini_api_key)
         if not script:
             console.print("  [red]Script generation failed[/red]")
             continue
 
         console.print(f"  [green]Hook:[/green] {script.hook}")
-        quality = score_script(cfg.anthropic_api_key, script)
+        quality = score_script(cfg.anthropic_api_key, script, gemini_key=cfg.gemini_api_key)
         if quality:
             verdict = "[green]APPROVED[/green]" if quality.is_approved() else "[red]REJECTED[/red]"
             console.print(f"  Quality: humor={quality.humor}/10  cringe={quality.cringe_risk}/10  {verdict}")
@@ -179,8 +179,8 @@ def generate(
     cfg = get_settings()
     yaml_cfg = get_yaml()
 
-    if not cfg.anthropic_api_key:
-        console.print("[red]Error:[/red] ANTHROPIC_API_KEY not set in .env")
+    if not cfg.anthropic_api_key and not cfg.gemini_api_key:
+        console.print("[red]Error:[/red] Set ANTHROPIC_API_KEY or GEMINI_API_KEY in .env")
         raise typer.Exit(1)
 
     if trend or not topic:
@@ -222,8 +222,8 @@ def batch(
     cfg = get_settings()
     yaml_cfg = get_yaml()
 
-    if not cfg.anthropic_api_key:
-        console.print("[red]Error:[/red] ANTHROPIC_API_KEY not set in .env")
+    if not cfg.anthropic_api_key and not cfg.gemini_api_key:
+        console.print("[red]Error:[/red] Set ANTHROPIC_API_KEY or GEMINI_API_KEY in .env")
         raise typer.Exit(1)
 
     # Collect topics

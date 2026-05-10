@@ -38,6 +38,7 @@ def compose_reel(
     duration: float = 8,
     fps: int = 30,
     is_memegen: bool = False,
+    show_cta: bool = True,
 ) -> CompositeVideoClip:
     """Compose any reel format.
 
@@ -59,13 +60,17 @@ def compose_reel(
     hook_clip = hook_clip.with_position((0, 0))
     clips.append(hook_clip)
 
-    # CTA at bottom — big and bold
-    cta_img = create_cta_image()
-    cta_y = VIDEO_HEIGHT - 300
-
-    # Meme/image fills tight between hook and CTA — no dead space
+    # Meme area — fills below hook, down to CTA (or near bottom if no CTA)
     meme_area_top = hook_img.height
-    meme_area_bottom = cta_y - 10
+    if show_cta:
+        cta_img = create_cta_image()
+        cta_y = VIDEO_HEIGHT - 300
+        meme_area_bottom = cta_y - 10
+    else:
+        cta_img = None
+        cta_y = None
+        meme_area_bottom = VIDEO_HEIGHT - 60
+
     meme_area_height = meme_area_bottom - meme_area_top
 
     if meme_image_bytes:
@@ -85,13 +90,13 @@ def compose_reel(
     meme_clip = ken_burns_zoom(meme_clip)
     clips.append(meme_clip)
 
-    # CTA — fades in shortly after meme appears
-    cta_start = min(1.0, duration * 0.12)
-    cta_x = (VIDEO_WIDTH - cta_img.width) // 2
-    cta_clip = _pil_to_clip(cta_img, duration=duration - cta_start, start=cta_start)
-    cta_clip = cta_clip.with_position((cta_x, cta_y))
-    cta_clip = fade_in(cta_clip, duration=0.4)
-    clips.append(cta_clip)
+    if show_cta and cta_img is not None:
+        cta_start = min(1.0, duration * 0.12)
+        cta_x = (VIDEO_WIDTH - cta_img.width) // 2
+        cta_clip = _pil_to_clip(cta_img, duration=duration - cta_start, start=cta_start)
+        cta_clip = cta_clip.with_position((cta_x, cta_y))
+        cta_clip = fade_in(cta_clip, duration=0.4)
+        clips.append(cta_clip)
 
     # Compose and fade out
     final = CompositeVideoClip(clips, size=(VIDEO_WIDTH, VIDEO_HEIGHT))
