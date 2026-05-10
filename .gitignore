@@ -52,3 +52,10 @@ remotion/node_modules/
 
 # Environment
 .env
+
+# viralreels
+viralreels.db
+review_queue.json
+dist/
+*.egg-info/
+.pytest_cache/

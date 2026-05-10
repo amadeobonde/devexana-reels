@@ -1,0 +1,38 @@
+voice:
+  provider: elevenlabs          # elevenlabs | pyttsx3
+  voice_id: "21m00Tcm4TlvDq8ikWAM"   # Rachel
+  model: "eleven_turbo_v2_5"
+  stability: 0.5
+  similarity_boost: 0.75
+
+style:
+  default: "self-aware dev humor"
+  options:
+    - "self-aware dev humor"
+    - "tech bro satire"
+    - "absurdist"
+    - "deadpan explainer"
+
+quality:
+  min_humor: 6
+  max_cringe: 7
+  max_attempts: 3
+
+video:
+  fps: 30
+  duration_target: 30          # seconds
+  formats:
+    reels:   [1080, 1920]
+    feed:    [1080, 1080]
+    youtube: [1920, 1080]
+  music_duck_db: -14
+
+trends:
+  subreddits:
+    - ProgrammerHumor
+    - memes
+    - programming
+    - shitposting
+  reddit_limit: 50
+  google_timeframe: "now 1-d"
+  min_score_threshold: 100
