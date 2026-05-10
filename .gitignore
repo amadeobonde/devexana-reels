@@ -1,0 +1,54 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ruff_cache/
+
+# Generated output
+reels/
+output/
+pump_output/
+review_batch/
+review_queue/
+review_queue_batch2/
+review_queue_batch*/
+viral_batch/
+viral_batch_2/
+viral_batch_3/
+viral_batch*/
+win_output/
+remix_output/
+screenshot_output/
+screenshot_cache/
+sample*/
+quality_test/
+promo_build/
+
+# Media libraries (large files, not needed for code review)
+audio_library/
+clip_library/
+*.mp3
+*.mp4
+*.mov
+*.wav
+*.gif
+
+# MoviePy temp files
+*TEMP_MPY_wvf_snd*
+
+# Test artifacts
+test_*.mp4
+test_*.txt
+
+# macOS
+.DS_Store
+
+# Runtime
+.bot.pid
+
+# Node
+remotion/node_modules/
+
+# Environment
+.env

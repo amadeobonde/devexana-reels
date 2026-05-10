@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1080px;
+    background: #000;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .status-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 30px 8px;
+    color: #fff; font-size: 17px; font-weight: 600;
+  }
+  .status-bar .time { font-size: 19px; font-weight: 700; }
+  .status-bar .icons { display: flex; gap: 6px; align-items: center; font-size: 16px; }
+  .nav-bar {
+    display: flex; align-items: center; justify-content: center;
+    padding: 10px 20px 14px; position: relative;
+  }
+  .nav-bar .back { position: absolute; left: 20px; color: #007AFF; font-size: 20px; }
+  .nav-bar .contact-info { text-align: center; }
+  .nav-bar .contact-name { color: #fff; font-size: 20px; font-weight: 600; }
+  .nav-bar .contact-sub { color: #8E8E93; font-size: 14px; margin-top: 2px; }
+  .nav-bar .avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: linear-gradient(135deg, #5856D6, #AF52DE);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 18px; font-weight: 600; margin-bottom: 6px;
+  }
+  .divider { height: 0.5px; background: #38383A; margin: 0 20px; }
+  .messages { padding: 20px 16px; }
+  .msg-row { display: flex; margin-bottom: 6px; max-width: 78%; }
+  .msg-row.sent { margin-left: auto; justify-content: flex-end; }
+  .msg-row.received { margin-right: auto; }
+  .bubble {
+    padding: 11px 16px; border-radius: 20px;
+    font-size: 21px; line-height: 1.35; word-wrap: break-word; max-width: 100%;
+  }
+  .msg-row.sent .bubble {
+    background: #007AFF; color: #fff;
+    border-bottom-right-radius: 6px;
+  }
+  .msg-row.received .bubble {
+    background: #3A3A3C; color: #fff;
+    border-bottom-left-radius: 6px;
+  }
+  .profit { color: #30D158; font-weight: 700; }
+  .timestamp {
+    text-align: center; color: #8E8E93; font-size: 14px;
+    margin: 16px 0 10px; font-weight: 500;
+  }
+  .input-bar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 16px 30px; margin-top: 10px;
+  }
+  .input-bar .plus { color: #8E8E93; font-size: 28px; }
+  .input-bar .input-field {
+    flex: 1; background: #1C1C1E; border: 1px solid #38383A;
+    border-radius: 22px; padding: 10px 18px; color: #8E8E93; font-size: 18px;
+  }
+  .input-bar .send { color: #007AFF; font-size: 28px; }
+</style>
+</head>
+<body>
+  <div class="status-bar">
+    <span class="time">9:41</span>
+    <span class="icons">
+      <span>5G</span>
+      <span>100%</span>
+    </span>
+  </div>
+
+  <div class="nav-bar">
+    <span class="back">&#x2039;</span>
+    <div class="contact-info">
+      <div class="avatar" id="avatar">D</div>
+      <div class="contact-name" id="contactName">Diddy</div>
+      <div class="contact-sub">iMessage</div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+  <div class="timestamp">Today 9:38 PM</div>
+
+  <div class="messages" id="messages"></div>
+
+  <div class="input-bar">
+    <span class="plus">+</span>
+    <div class="input-field">iMessage</div>
+    <span class="send">&#x2B06;</span>
+  </div>
+
+<script>
+  const MESSAGES = __MESSAGES__;
+  const CONTACT = "__CONTACT__";
+
+  document.getElementById('contactName').textContent = CONTACT;
+  document.getElementById('avatar').textContent = CONTACT[0].toUpperCase();
+
+  const container = document.getElementById('messages');
+  MESSAGES.forEach(function(msg) {
+    const row = document.createElement('div');
+    row.className = 'msg-row ' + (msg.side === 'blue' ? 'sent' : 'received');
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.textContent = msg.text;
+    row.appendChild(bubble);
+    container.appendChild(row);
+  });
+</script>
+</body>
+</html>
